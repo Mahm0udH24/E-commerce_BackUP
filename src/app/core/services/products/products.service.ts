@@ -10,9 +10,10 @@ export class ProductsService {
 
   private readonly httpClient = inject(HttpClient)
 
-getAllProuducts(page:number =1 , search?: string):Observable<any> {
+getAllProuducts(page:number =1 , search?: string, limit?: number):Observable<any> {
   const q = search ? `&keyword=${encodeURIComponent(search)}` : '';
-  return this.httpClient.get(environment.baseUrl+ `products?page=${page}${q}`);
+  const limitParam = limit ? `&limit=${limit}` : '';
+  return this.httpClient.get(environment.baseUrl+ `products?page=${page}${q}${limitParam}`);
 }
 
 

@@ -27,11 +27,15 @@ export class WishlistComponent implements OnInit {
   }
 
   loadWishlist(): void {
+    console.log('Loading wishlist...');
     this.isLoading.set(true);
     this.wishlistService.getWishlist().subscribe({
       next: (response) => {
+        console.log('Wishlist response received:', response);
+        console.log('Wishlist data:', response.data);
         this.wishlistItems.set(response.data || []);
         this.isLoading.set(false);
+        console.log('Wishlist items set to:', this.wishlistItems());
       },
       error: (error) => {
         console.error('Error loading wishlist:', error);
@@ -110,5 +114,92 @@ export class WishlistComponent implements OnInit {
 
   isAddingToCart(productId: string): boolean {
     return this.addingToCartItems().has(productId);
+  }
+
+  clearWishlist(): void {
+    if (!confirm('Are you sure you want to clear your entire wishlist? This action cannot be undone.')) {
+      return;
+    }
+
+    this.wishlistService.clearWishlist().subscribe({
+      next: (response) => {
+        if (response.status === 'success') {
+          this.wishlistItems.set([]);
+          this.toastrService.success('Your wishlist has been cleared', '🗑️ Cleared');
+        }
+      },
+      error: (error) => {
+        console.error('Error clearing wishlist:', error);
+        this.toastrService.error('Failed to clear wishlist', 'Error');
+      }
+    });
+  }
+
+  addAllToCart(): void {
+    const items = this.wishlistItems();
+    if (items.length === 0) {
+      this.toastrService.info('No items in wishlist to add', 'Info');
+      return;
+    }
+
+    if (!confirm(`Add all ${items.length} items to your cart?`)) {
+      return;
+    }
+
+    let successCount = 0;
+    let errorCount = 0;
+    const totalItems = items.length;
+
+    // Add each item to cart
+    items.forEach((item, index) => {
+      this.cartService.addToCart(item.product._id).subscribe({
+        next: (response) => {
+          if (response.status === 'success') {
+            successCount++;
+          } else {
+            errorCount++;
+          }
+          
+          // Show result after processing all items
+          if (successCount + errorCount === totalItems) {
+            if (successCount === totalItems) {
+              this.toastrService.success(
+                `All ${successCount} items added to cart!`,
+                '🛒 Success'
+              );
+            } else if (successCount > 0) {
+              this.toastrService.warning(
+                `${successCount} items added, ${errorCount} failed`,
+                '⚠️ Partial Success'
+              );
+            } else {
+              this.toastrService.error(
+                'Failed to add items to cart',
+                '❌ Error'
+              );
+            }
+          }
+        },
+        error: (error) => {
+          errorCount++;
+          console.error(`Error adding item ${index + 1} to cart:`, error);
+          
+          // Show result after processing all items
+          if (successCount + errorCount === totalItems) {
+            if (successCount > 0) {
+              this.toastrService.warning(
+                `${successCount} items added, ${errorCount} failed`,
+                '⚠️ Partial Success'
+              );
+            } else {
+              this.toastrService.error(
+                'Failed to add any items to cart',
+                '❌ Error'
+              );
+            }
+          }
+        }
+      });
+    });
   }
 }

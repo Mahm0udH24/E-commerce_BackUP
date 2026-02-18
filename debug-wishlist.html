@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wishlist Debug</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { margin: 10px; padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { background: #f8f9fa; padding: 15px; margin: 10px 0; border-radius: 5px; border: 1px solid #dee2e6; }
+        input { padding: 8px; margin: 5px; border: 1px solid #ccc; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>Wishlist Debug Tool</h1>
+    
+    <div>
+        <h3>Current Wishlist Items:</h3>
+        <div id="current-items" class="result">Loading...</div>
+        <button onclick="loadWishlist()">Reload Wishlist</button>
+    </div>
+    
+    <div>
+        <h3>Add Item to Wishlist:</h3>
+        <input type="text" id="product-id" placeholder="Product ID (e.g., 675f55a52e14f345cc4c85ce)" />
+        <button onclick="addItem()">Add Item</button>
+    </div>
+    
+    <div>
+        <h3>Remove Item from Wishlist:</h3>
+        <input type="text" id="remove-id" placeholder="Product ID to remove" />
+        <button onclick="removeItem()">Remove Item</button>
+    </div>
+    
+    <div>
+        <button onclick="clearWishlist()">Clear All Items</button>
+        <button onclick="addSampleItems()">Add Sample Items</button>
+    </div>
+
+    <script>
+        const WISHLIST_KEY = 'wishlist_items';
+        
+        function getWishlist() {
+            try {
+                const stored = localStorage.getItem(WISHLIST_KEY);
+                return stored ? JSON.parse(stored) : [];
+            } catch {
+                return [];
+            }
+        }
+        
+        function saveWishlist(items) {
+            try {
+                localStorage.setItem(WISHLIST_KEY, JSON.stringify(items));
+                return true;
+            } catch (error) {
+                console.error('Error saving to localStorage:', error);
+                return false;
+            }
+        }
+        
+        function loadWishlist() {
+            const items = getWishlist();
+            document.getElementById('current-items').innerHTML = 
+                items.length > 0 ? 
+                `<strong>Items (${items.length}):</strong><br>${items.map(id => `• ${id}`).join('<br>')}` : 
+                '<em>No items in wishlist</em>';
+        }
+        
+        function addItem() {
+            const productId = document.getElementById('product-id').value.trim();
+            if (!productId) {
+                alert('Please enter a product ID');
+                return;
+            }
+            
+            const current = getWishlist();
+            if (!current.includes(productId)) {
+                current.push(productId);
+                if (saveWishlist(current)) {
+                    alert(`Added item: ${productId}`);
+                    loadWishlist();
+                    document.getElementById('product-id').value = '';
+                } else {
+                    alert('Error saving to localStorage');
+                }
+            } else {
+                alert('Item already in wishlist');
+            }
+        }
+        
+        function removeItem() {
+            const productId = document.getElementById('remove-id').value.trim();
+            if (!productId) {
+                alert('Please enter a product ID');
+                return;
+            }
+            
+            const current = getWishlist();
+            const filtered = current.filter(id => id !== productId);
+            
+            if (filtered.length < current.length) {
+                if (saveWishlist(filtered)) {
+                    alert(`Removed item: ${productId}`);
+                    loadWishlist();
+                    document.getElementById('remove-id').value = '';
+                } else {
+                    alert('Error saving to localStorage');
+                }
+            } else {
+                alert('Item not found in wishlist');
+            }
+        }
+        
+        function clearWishlist() {
+            if (confirm('Are you sure you want to clear all wishlist items?')) {
+                localStorage.removeItem(WISHLIST_KEY);
+                loadWishlist();
+                alert('Wishlist cleared');
+            }
+        }
+        
+        function addSampleItems() {
+            const sampleIds = [
+                '675f55a52e14f345cc4c85ce',
+                '675f55a52e14f345cc4c85cf',
+                '675f55a52e14f345cc4c85d0'
+            ];
+            
+            const current = getWishlist();
+            const newItems = [...new Set([...current, ...sampleIds])];
+            
+            if (saveWishlist(newItems)) {
+                alert(`Added ${newItems.length - current.length} sample items`);
+                loadWishlist();
+            } else {
+                alert('Error saving sample items');
+            }
+        }
+        
+        // Load wishlist on page load
+        loadWishlist();
+    </script>
+</body>
+</html>
